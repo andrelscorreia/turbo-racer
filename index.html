@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Turbo Racer</title>
 <style>
 html,body{margin:0;height:100%;background:#05070d;overflow:hidden;font-family:'Courier New',monospace}
@@ -13,8 +13,11 @@ canvas{flex:1;min-height:0;width:100%;object-fit:contain;display:block;outline:n
 #touch button{height:min(18vw,84px);width:min(15vw,84px);padding:0;font:bold min(3.8vw,17px) 'Courier New',monospace;border:2px solid #ffffff66;border-radius:12px;background:#ffffff22;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 #touch button.big{width:min(24vw,140px);background:#3aa0ff66;border-color:#9fd2ff}
 #touch button.on{background:#ffffff55}
-#fs{display:none;position:fixed;right:6px;top:34px;width:34px;height:34px;padding:5px;box-sizing:border-box;border:1px solid #ffffff55;border-radius:8px;background:#00000066;cursor:pointer;z-index:5}
+#wrap{position:relative}
+#fs{position:absolute;right:1.5%;top:1.5%;width:max(34px,6vw);height:max(34px,6vw);max-width:52px;max-height:52px;padding:6px;box-sizing:border-box;border:1px solid #ffffff66;border-radius:8px;background:#00000066;cursor:pointer;z-index:5}
 #fs svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.cheia #wrap{position:fixed;max-width:none;aspect-ratio:auto;margin:0;transform-origin:0 0}
+body.cheia.gira #wrap{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -24,8 +27,8 @@ canvas{flex:1;min-height:0;width:100%;object-fit:contain;display:block;outline:n
     <div class="g"><button id="bl">&#9664;</button><button id="br">&#9654;</button></div>
     <div class="g"><button id="bk">FREIO</button><button id="bn">NITRO</button><button id="bg" class="big">ACELERA</button></div>
   </div>
+  <button id="fs" tabindex="-1" title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
-<button id="fs" tabindex="-1" title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <script>
 (()=>{
 "use strict";
@@ -769,23 +772,39 @@ function loop(t){
 requestAnimationFrame(loop);
 })();
 </script>
+
 <script>
 (()=>{
-const b=document.getElementById('fs'),d=document.documentElement;
-if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return;
-b.style.display='block';
-const isFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const w=document.getElementById('wrap'),B=document.body,b=document.getElementById('fs'),d=document.documentElement;
+const nativa=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const podeNativa=!!(d.requestFullscreen||d.webkitRequestFullscreen)&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+function fit(){
+  if(!B.classList.contains('cheia')){['position','top','left','width','height'].forEach(k=>w.style[k]='');B.classList.remove('gira');return;}
+  const W=innerWidth,H=innerHeight,rot=H>W;
+  B.classList.toggle('gira',rot);scrollTo(0,0);
+  w.style.top='0';w.style.left=rot?W+'px':'0';
+  w.style.width=(rot?H:W)+'px';w.style.height=(rot?W:H)+'px';
+}
+const depois=()=>{fit();[100,350,800].forEach(t=>setTimeout(fit,t));};
+addEventListener('resize',depois);addEventListener('orientationchange',depois);
+if(window.visualViewport)visualViewport.addEventListener('resize',depois);
+function sair(){B.classList.remove('cheia');fit();}
 b.addEventListener('click',e=>{
   e.preventDefault();b.blur();
-  try{
-    if(isFs()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
-    else{
+  if(window.top!==window){window.open('https://andrelscorreia.github.io/turbo-racer/','_blank');return;}   // dentro do Google Sites: abre em outra aba
+  if(nativa()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(B.classList.contains('cheia')){sair();return;}
+  if(podeNativa){
+    try{
       const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);
       const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}};
-      if(p&&p.then)p.then(lock).catch(()=>{});else lock();
-    }
-  }catch(_){}
+      if(p&&p.then){p.then(lock).catch(()=>{B.classList.add('cheia');depois();});}else lock();
+      return;
+    }catch(_){}
+  }
+  B.classList.add('cheia');depois();   // iPhone: ocupa a janela inteira, sem avisos
 });
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,depois));
 })();
 </script>
 </body>
