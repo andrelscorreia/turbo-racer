@@ -2,40 +2,216 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Turbo Racer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#08090d">
+<title>Turbo Racer Celular - Canto do Sossego</title>
 <style>
-html,body{margin:0;height:100%;background:#05070d;overflow:hidden;font-family:'Courier New',monospace}
-#wrap{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center}
-canvas{flex:1;min-height:0;width:100%;object-fit:contain;display:block;outline:none;touch-action:none}
-#touch{display:none;width:100%;justify-content:space-between;padding:8px 10px;box-sizing:border-box;background:#05070d}
-#touch .g{display:flex;gap:1.6vw}
-#touch button{height:min(18vw,84px);width:min(15vw,84px);padding:0;font:bold min(3.8vw,17px) 'Courier New',monospace;border:2px solid #ffffff66;border-radius:12px;background:#ffffff22;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
-#touch button.big{width:min(24vw,140px);background:#3aa0ff66;border-color:#9fd2ff}
-#touch button.on{background:#ffffff55}
-#wrap{position:relative}
-#fs{position:absolute;right:1.5%;top:1.5%;width:max(34px,6vw);height:max(34px,6vw);max-width:52px;max-height:52px;padding:6px;box-sizing:border-box;border:1px solid #ffffff66;border-radius:8px;background:#00000066;cursor:pointer;z-index:5}
-#fs svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-body.cheia #wrap{position:fixed;max-width:none;aspect-ratio:auto;margin:0;transform-origin:0 0}
-body.cheia.gira #wrap{transform:rotate(90deg)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#06070a;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+
+/* ---------- carcaça preta com detalhes arcade de fliperama ---------- */
+#dev{--h:min(calc(100vh - 8px),calc(100vw * 2.05 - 8px));--h:min(calc(100dvh - 8px),calc(100vw * 2.05 - 8px));
+  position:relative;height:var(--h);width:calc(var(--h) / 2.05);font-size:calc(var(--h) / 100);
+  background:radial-gradient(circle at 50% 12%,#22242c 0%,#111217 48%,#090a0d 100%);
+  border-radius:4em;
+  box-shadow:0 0 0 .32em #000,0 1.5em 4em #000d,inset 0 .4em .8em #ffffff18;
+  overflow:hidden;transition:border-radius .2s ease}
+body.cheia #dev{--h:min(100vh,calc(100vw * 2.05));--h:min(100dvh,calc(100vw * 2.05));border-radius:1.4em;box-shadow:none}
+
+/* Grafismo lateral de fliperama (faixas de velocidade e grip) */
+.side-stripes{position:absolute;top:0;bottom:0;width:2.2em;pointer-events:none;z-index:2;display:flex;flex-direction:column;opacity:.9}
+.side-left{left:0;background:linear-gradient(90deg,#00000088,transparent)}
+.side-right{right:0;background:linear-gradient(-90deg,#00000088,transparent)}
+.stripe-bar{position:absolute;top:5em;bottom:5em;width:.38em;border-radius:.2em}
+.side-left .s1{left:.55em;background:linear-gradient(180deg,#ff2a44,#ff8a00,#00e1ff,#0055ff);box-shadow:0 0 .5em #ff2a4488}
+.side-left .s2{left:1.15em;background:linear-gradient(180deg,#ffffffaa,#ffea00,#ff2a44aa)}
+.side-right .s1{right:.55em;background:linear-gradient(180deg,#ff2a44,#ff8a00,#00e1ff,#0055ff);box-shadow:0 0 .5em #00e1ff88}
+.side-right .s2{right:1.15em;background:linear-gradient(180deg,#ffffffaa,#ffea00,#ff2a44aa)}
+
+/* Faixa quadriculada de corrida (arcade checkered flag) */
+.checkers{position:absolute;left:2.5em;right:2.5em;height:.9em;pointer-events:none;z-index:3;
+  background-image:linear-gradient(45deg,#fff 25%,transparent 25%),linear-gradient(-45deg,#fff 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff 75%),linear-gradient(-45deg,transparent 75%,#fff 75%);
+  background-size:.9em .9em;background-position:0 0,0 .45em,.45em -.45em,-.45em 0;opacity:.28}
+.checkers.top{top:1.6em}
+.checkers.mid{top:56.2em;height:.7em;background-size:.7em .7em}
+
+/* Cabeçalho do fliperama / letreiro arcade */
+.marquee{position:absolute;left:0;right:0;top:.4em;height:2em;text-align:center;pointer-events:none;z-index:4}
+.marquee span{font:italic 900 1.25em/1.8 'Arial Black',Impact,sans-serif;letter-spacing:.25em;
+  background:linear-gradient(180deg,#fff 10%,#ffe14a 45%,#ff3344 95%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 .1em .2em #000)}
+
+/* Moldura e tela LCD */
+.bezel{position:absolute;left:3.2em;top:2.6em;width:42.4em;height:53em;border-radius:2em;
+  background:linear-gradient(#1b1c22,#0c0d11);
+  box-shadow:inset 0 .6em 1.2em #000,0 .2em .4em #ffffff12;
+  border:1px solid #ffffff10}
+.bezel-top-tag{position:absolute;left:0;right:0;top:3.1em;text-align:center;pointer-events:none;z-index:4}
+.bezel-top-tag span{font:bold .95em/1 system-ui,sans-serif;letter-spacing:.22em;color:#788090}
+#lcd{position:absolute;left:5.2em;top:5em;width:38.4em;height:48em;border-radius:.6em;display:block;
+  box-shadow:inset 0 0 1.5em #0008;background:#05070d}
+.bezel-bot-tag{position:absolute;left:0;right:0;top:53.6em;text-align:center;pointer-events:none;z-index:4}
+.bezel-bot-tag span{font:italic 800 1.05em/1 'Arial Black',Impact,sans-serif;letter-spacing:.18em;color:#ff3344}
+
+/* Dobradiça divisória */
+.hinge{position:absolute;left:2em;top:57.6em;width:44.8em;height:3.6em;border-radius:2em;
+  background:linear-gradient(#2c2f38,#0a0b0e);box-shadow:0 .3em .6em #0008;border:1px solid #ffffff0a}
+
+/* Botões do console */
+.b{font-size:inherit;position:absolute;border-radius:50%;border:0;padding:0;cursor:pointer;touch-action:none}
+.b.p{transform:translateY(.45em)}
+
+/* Botões de função pequenos (topo dos controles) */
+.sm{width:4.6em;height:4.6em;
+  background:radial-gradient(circle at 35% 30%,#ffd23a,#f59e0b 60%,#92400e);
+  box-shadow:0 .6em 0 #5c2805,0 .8em 1em #0009}
+.sm.p{box-shadow:0 .15em 0 #5c2805}
+
+/* D-pad Direcional (esterçamento e freio/nitro) */
+.dp{width:7em;height:7em;
+  background:radial-gradient(circle at 35% 30%,#373a46,#1e2029 60%,#0f1015);
+  box-shadow:0 .6em 0 #050508,0 .8em 1em #0009;
+  border:1px solid #ffffff15;display:flex;align-items:center;justify-content:center}
+.dp.p{box-shadow:0 .15em 0 #050508}
+.dp svg{width:45%;height:45%;fill:#ffea00;filter:drop-shadow(0 1px 2px #000)}
+
+/* Botão Nitro dedicado (azul elétrico arcade) */
+#btn-nitro{width:7.2em;height:7.2em;
+  background:radial-gradient(circle at 35% 30%,#38bdf8,#0284c7 60%,#034870);
+  box-shadow:0 .6em 0 #022338,0 .8em 1em #0009;border:1px solid #7dd3fc44}
+#btn-nitro.p{box-shadow:0 .15em 0 #022338}
+
+/* Botão Acelera Principal (vermelho vivo estilo arcade OutRun) */
+#rot{width:12.6em;height:12.6em;
+  background:radial-gradient(circle at 35% 30%,#ff4d5a,#dc2626 55%,#7f1d1d);
+  box-shadow:0 .7em 0 #4c0d0d,0 .9em 1.2em #000a;border:2px solid #fca5a544}
+#rot.p{transform:translateY(.5em);box-shadow:0 .2em 0 #4c0d0d}
+
+/* Etiquetas dos botões */
+.l{position:absolute;width:10em;margin-left:-5em;text-align:center;pointer-events:none}
+.l span{color:#e2e8f0;font:bold 1.8em/1 Arial,sans-serif;letter-spacing:.06em}
+
+/* Tacômetro / Gráfico de corrida estampado na carcaça */
+.tach-art{position:absolute;left:23.2em;top:73.5em;width:8em;height:8em;pointer-events:none;opacity:.78}
+.tach-art svg{width:100%;height:100%}
+
+/* Marca Canto do Sossego no rodapé */
+.brand{position:absolute;left:0;right:0;top:95.3em;text-align:center;pointer-events:none}
+.brand span{color:#94a3b8;font:bold 2.05em/1 Arial,sans-serif;letter-spacing:.24em}
+
+/* Botão de tela cheia padrão dos mini games */
+#fs{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));height:36px;padding:0 10px;gap:6px;border:1px solid #ffffff55;border-radius:10px;background:#0d1527d9;color:#f8fafc;font:700 12px/1 system-ui,sans-serif;cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);box-shadow:0 4px 12px #0008}
+#fs:active{transform:scale(.96)}
+#fs svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* Aviso para iPhone (permanece oculto ao iniciar, exibido apenas se o usuário apertar Tela Cheia) */
+#ios-tip{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100vw - 24px));background:#111827f2;border:1px solid #38bdf888;border-radius:12px;padding:10px 32px 10px 12px;color:#f8fafc;font:600 12px/1.4 system-ui,sans-serif;z-index:30;box-shadow:0 10px 28px #000b;display:none}
+#ios-tip b{color:#38bdf8}
+#ios-tip-close{position:absolute;right:6px;top:6px;width:22px;height:22px;border:0;border-radius:6px;background:#ffffff1a;color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
-<div id="wrap">
-  <canvas id="c" width="800" height="450" tabindex="0"></canvas>
-  <div id="touch">
-    <div class="g"><button id="bl">&#9664;</button><button id="br">&#9654;</button></div>
-    <div class="g"><button id="bk">FREIO</button><button id="bn">NITRO</button><button id="bg" class="big">ACELERA</button></div>
+<div id="dev">
+  <!-- Grafismos laterais estilo máquina arcade de corrida -->
+  <div class="side-stripes side-left">
+    <div class="stripe-bar s1"></div>
+    <div class="stripe-bar s2"></div>
   </div>
-  <button id="fs" tabindex="-1" title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div class="side-stripes side-right">
+    <div class="stripe-bar s1"></div>
+    <div class="stripe-bar s2"></div>
+  </div>
+
+  <div class="checkers top"></div>
+  <div class="marquee"><span>★ TURBO RACER GP ★</span></div>
+
+  <div class="bezel"></div>
+  <div class="bezel-top-tag"><span>SUPER 3D ARCADE DISPLAY</span></div>
+  <canvas id="lcd" width="384" height="480"></canvas>
+  <div class="bezel-bot-tag"><span>TWIN CAM 16V · HIGH PERFORMANCE</span></div>
+
+  <div class="checkers mid"></div>
+  <div class="hinge"></div>
+
+  <!-- Botões superiores de função -->
+  <button class="b sm" data-a="power" style="left:5.7em;top:63.5em" aria-label="Liga e desliga"></button>
+  <div class="l" style="left:8em;top:69.5em"><span>ON/OFF</span></div>
+
+  <button class="b sm" data-a="pause" style="left:16.7em;top:63.5em" aria-label="Pausa"></button>
+  <div class="l" style="left:19em;top:69.5em"><span>PAUSA</span></div>
+
+  <button class="b sm" data-a="sound" style="left:27.7em;top:63.5em" aria-label="Som"></button>
+  <div class="l" style="left:30em;top:69.5em"><span>SOM</span></div>
+
+  <button class="b sm" data-a="reset" style="left:38.7em;top:63.5em" aria-label="Reiniciar"></button>
+  <div class="l" style="left:41em;top:69.5em"><span>RESET</span></div>
+
+  <!-- D-Pad de controle de direção -->
+  <button class="b dp" data-a="nitro" style="left:10.5em;top:72.5em" aria-label="Nitro Superior">
+    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+  </button>
+  <div class="l" style="left:14em;top:70.8em"><span style="font-size:1.4em;color:#38bdf8">NITRO</span></div>
+
+  <button class="b dp" data-a="left" style="left:3em;top:79.5em" aria-label="Virar para Esquerda">
+    <svg viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7v14z"/></svg>
+  </button>
+
+  <button class="b dp" data-a="right" style="left:18em;top:79.5em" aria-label="Virar para Direita">
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7V5z"/></svg>
+  </button>
+
+  <button class="b dp" data-a="brake" style="left:10.5em;top:86.5em" aria-label="Freio">
+    <svg viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7h14z"/></svg>
+  </button>
+  <div class="l" style="left:14em;top:94.2em"><span style="font-size:1.4em;color:#f87171">FREIO</span></div>
+
+  <!-- Desenho estampado de tacômetro / RPM na carcaça -->
+  <div class="tach-art" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42" fill="#0d0e14" stroke="#ff3344" stroke-width="2.5" stroke-dasharray="190 70"/>
+      <path d="M25 65 A34 34 0 1 1 75 65" fill="none" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M68 38 A34 34 0 0 1 75 65" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="50" y1="50" x2="68" y2="34" stroke="#ff2a44" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="6" fill="#f8fafc"/>
+      <text x="50" y="70" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="bold" font-family="sans-serif">RPM x1000</text>
+      <text x="50" y="80" text-anchor="middle" fill="#38bdf8" font-size="7" font-weight="900" font-family="sans-serif">TURBO</text>
+    </svg>
+  </div>
+
+  <!-- Botão Nitro dedicado acima do Acelera -->
+  <button class="b" id="btn-nitro" data-a="nitro" style="left:33.2em;top:69.5em" aria-label="Nitro"></button>
+  <div class="l" style="left:36.8em;top:77.3em"><span style="color:#7dd3fc;font-size:1.6em">NITRO</span></div>
+
+  <!-- Botão Acelera Principal grande -->
+  <button class="b" id="rot" data-a="gas" style="left:30.5em;top:79.2em" aria-label="Acelerar"></button>
+  <div class="l" style="left:36.8em;top:93.2em"><span style="font-size:2em;color:#ffedd5">ACELERA</span></div>
+
+  <div class="brand"><span>CANTO DO SOSSEGO</span></div>
 </div>
+
+<button id="fs" type="button" tabindex="-1" title="Tela cheia" aria-label="Tela cheia">
+  <svg id="fs-ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <span id="fs-lbl">Tela Cheia</span>
+</button>
+
+<div id="ios-tip" role="status">
+  <button id="ios-tip-close" type="button" aria-label="Fechar aviso">×</button>
+  Modo expandido! No <b>iPhone</b>, para esconder a barra do Safari 100%, toque em <b>Compartilhar (↑)</b> e escolha <b>Adicionar à Tela de Início</b>.
+</div>
+
 <script>
 (()=>{
 "use strict";
-const W=800,H=450,PI=Math.PI,HZ=H/2;
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=384,H=480,PI=Math.PI,HZ=H/2;
+const cv=document.getElementById('lcd'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=true;
 
-/* ---------- utilidades ---------- */
+/* ---------- utilidades matemáticas ---------- */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -49,15 +225,16 @@ function blend(A,B,t){const o={};for(const k in A)o[k]=(typeof A[k]==='number')?
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
 function poly(x1,y1,x2,y2,x3,y3,x4,y4,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.lineTo(x4,y4);ctx.closePath();ctx.fill();}
+function line2(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
 
-/* ---------- constantes do motor 3D ---------- */
-const SEG=200,ROADW=2000,CAMH=1000,DRAWN=220,LANES=4;
-const CAMD=1/Math.tan((100/2)*PI/180),PLAYERZ=CAMH*CAMD;
-const MAXS=SEG*60,ACC=MAXS/4.5,BRK=-MAXS*1.1,DEC=-MAXS/5,OFFDEC=-MAXS/2,OFFLIM=MAXS/4,CENTRI=.3;
-const FOGD=3,CARLEN=520,LANEX=[-.75,-.25,.25,.75];
-const ZL=1620,PX=SEG/1.11; // ZL segmentos por zona/checkpoint (~1800 m)
+/* ---------- constantes do motor pseudo-3D adaptado para 384x480 ---------- */
+const SEG=200,ROADW=850,CAMH=1000,DRAWN=190,LANES=4;
+const CAMD=1/Math.tan((80/2)*PI/180),PLAYERZ=CAMH*CAMD;
+const MAXS=SEG*60,ACC=MAXS/4.3,BRK=-MAXS*1.15,DEC=-MAXS/5,OFFDEC=-MAXS/2,OFFLIM=MAXS/4,CENTRI=.28;
+const FOGD=2.8,CARLEN=520,LANEX=[-.75,-.25,.25,.75];
+const ZL=1620,PX=SEG/1.11;
 
-/* ---------- zonas ---------- */
+/* ---------- 4 zonas climáticas ---------- */
 const ZN=['FLORESTA','DESERTO','NEVE','CIDADE'];
 const ZONES=[
  {skyT:'#2f8cff',skyB:'#bfe6ff',grassA:'#2f9e44',grassB:'#2a9040',rumA:'#f2f2f2',rumB:'#d93a3a',roadA:'#62636b',roadB:'#5b5c64',lane:'#f2f2f2',fog:'#bfe6ff',mtn:'#7ea6cf',hill:'#3f8f58',night:0,city:0},
@@ -74,7 +251,7 @@ function colorsFor(i){
   return{g:d?P.grassA:P.grassB,r:d?P.rumA:P.rumB,ro:d?P.roadA:P.roadB,l:d?P.lane:null,fog:P.fog,pal:P};
 }
 
-/* ---------- pista infinita ---------- */
+/* ---------- geração da pista infinita ---------- */
 let segs=[],base=0,cars=[];
 const getSeg=i=>segs[i-base];
 const lastY=()=>segs.length?segs[segs.length-1].p2.world.y:0;
@@ -155,11 +332,11 @@ let state='menu',paused=false,muted=false,frame=0,best=0,newRec=false,overAge=0;
 let position=0,speed=0,playerX=0,steerV=0,shake=0,bounce=0;
 let timeLeft=0,cd=0,bonus=0,overtakes=0,combo=0,comboT=0,nitroCount=3,nitroT=0,cpBonus=35,cpCount=0,finished=0,timeUp=false;
 let particles=[],popups=[],bgx=0,zoneShown=-1,hitCd=0;
-try{best=+localStorage.getItem('turboracer_best')||0}catch(e){}
-const keys={},touch={l:0,r:0,b:0,g:0};
-const isTouch=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+try{best=+localStorage.getItem('turbocel_best')||0}catch(e){}
+const keys={};
+const touch={l:0,r:0,b:0,g:0,n:0};
 
-/* ---------- som ---------- */
+/* ---------- som com síntese Web Audio pura ---------- */
 let ac=null,eng=null;
 function audio(){
   if(!ac){
@@ -200,12 +377,12 @@ function engineUpdate(){
   if(!eng||!ac)return;
   const on=!muted&&(state==='play'||state==='menu')&&!paused;
   const t=ac.currentTime,pct=speed/MAXS*5,g=Math.min(4,Math.floor(pct));
-  eng.g.gain.setTargetAtTime(on?.03:0,t,.05);
+  eng.g.gain.setTargetAtTime(on?.028:0,t,.05);
   const f=55+g*16+(pct-g)*150+(nitroT>0?50:0);
   eng.o1.frequency.setTargetAtTime(f,t,.03);eng.o2.frequency.setTargetAtTime(f*.5,t,.03);
 }
 
-/* ---------- mundo / jogo ---------- */
+/* ---------- mundo e mecânicas ---------- */
 function newWorld(){
   rnd=mulberry((Math.random()*1e9)|0);
   segs=[];base=0;cars=[];position=0;
@@ -224,7 +401,7 @@ const total=()=>Math.floor(meters()/5)+bonus;
 function endGame(){
   state='over';overAge=0;
   const t=total();
-  if(t>best){best=t;newRec=true;try{localStorage.setItem('turboracer_best',String(t));}catch(e){}}
+  if(t>best){best=t;newRec=true;try{localStorage.setItem('turbocel_best',String(t));}catch(e){}}
 }
 function popup(t,sub,col){popups.push({t:1.7,txt:t,sub:sub||'',col:col||'#ffe14a'});if(popups.length>2)popups.shift();}
 function tryNitro(){
@@ -235,8 +412,9 @@ function inputs(){
   return{
     l:!!(keys.ArrowLeft||keys.KeyA||touch.l),
     r:!!(keys.ArrowRight||keys.KeyD||touch.r),
-    gas:!!(keys.ArrowUp||keys.KeyW||touch.g),
-    brk:!!(keys.ArrowDown||keys.KeyS||touch.b)
+    gas:!!(keys.ArrowUp||keys.KeyW||keys.Space||touch.g),
+    brk:!!(keys.ArrowDown||keys.KeyS||touch.b),
+    nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||touch.n)
   };
 }
 function hitCar(c,behind){
@@ -245,7 +423,7 @@ function hitCar(c,behind){
   if(behind){speed=Math.min(speed,c.v*.7);position=Math.max(position-60,c.z-PLAYERZ-CARLEN-5);}
   else{speed*=.8;playerX+=(playerX>c.off?1:-1)*.12;}
   c.hit=.5;
-  for(let i=0;i<14;i++)particles.push({x:W/2+(Math.random()-.5)*160,y:H-80-Math.random()*40,vx:(Math.random()-.5)*300,vy:-Math.random()*220,l:.5,m:.5,s:2+Math.random()*2,c:'#ffd27a'});
+  for(let i=0;i<14;i++)particles.push({x:W/2+(Math.random()-.5)*120,y:H-80-Math.random()*40,vx:(Math.random()-.5)*240,vy:-Math.random()*180,l:.5,m:.5,s:2+Math.random()*2,c:'#ffd27a'});
 }
 function updateCars(dt){
   cars.sort((a,b)=>b.z-a.z);
@@ -277,7 +455,8 @@ function step(){
   if(state==='over'){overAge++;updPart(dt);return;}
   const inp=inputs(),pSeg=getSeg(Math.floor((position+PLAYERZ)/SEG)),spd=speed/MAXS;
   const prevPos=position,prevIdx=Math.floor((position+PLAYERZ)/SEG);
-  // contagem
+
+  // contagem da largada
   if(cd>0){
     const old=Math.ceil(cd);cd-=dt;
     if(cd>0&&Math.ceil(cd)!==old&&old<=3)snd('beep');
@@ -285,16 +464,18 @@ function step(){
   }
   const racing=cd<=0&&!timeUp;
   if(racing){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp=true;}}
-  // direção
-  const dx=dt*2*spd;
+
+  // direção e esterçamento
+  const dx=dt*2.2*spd;
   let sv=0;if(inp.l)sv-=1;if(inp.r)sv+=1;
   if(cd<=0||speed>0){playerX+=sv*dx;playerX-=dx*spd*pSeg.curve*CENTRI;}
   steerV+=(sv-steerV)*.2;
-  playerX=clamp(playerX,-2.6,2.6);
-  // velocidade
+  playerX=clamp(playerX,-2.4,2.4);
+
+  // velocidade e nitro
   const nitroOn=nitroT>0;
   if(nitroOn)nitroT-=dt;
-  let lim=nitroOn?MAXS*1.5:MAXS;
+  let lim=nitroOn?MAXS*1.48:MAXS;
   if(racing&&(inp.gas||nitroOn)&&!inp.brk)speed+=ACC*(nitroOn?2.4:1)*dt;
   else if(inp.brk&&cd<=0)speed+=BRK*dt;
   else speed+=DEC*dt;
@@ -307,29 +488,32 @@ function step(){
   const curIdx=Math.floor((position+PLAYERZ)/SEG);
   ensure();
   updateCars(dt);
-  // checkpoint e itens
+
+  // checkpoints e itens da pista
   for(let i=prevIdx;i<=curIdx;i++){
     const s=getSeg(i);if(!s)continue;
     if(i>prevIdx&&s.cp===2){
       timeLeft+=cpBonus;bonus+=500;cpCount++;
-      popup('CHECKPOINT','+'+cpBonus+' s   +500',' #7dff7a'.trim());snd('cp');
+      popup('CHECKPOINT','+'+cpBonus+' s   +500','#7dff7a');snd('cp');
       cpBonus=Math.max(22,cpBonus-1);
     }
     for(const sp of s.sprites){
       if(sp.t==='nitro'){
-        if(!sp.got&&Math.abs(playerX-sp.off)<.32){sp.got=true;nitroCount=Math.min(5,nitroCount+1);bonus+=50;snd('pick');popup('+1 NITRO','+50','#8fd0ff');}
+        if(!sp.got&&Math.abs(playerX-sp.off)<.34){sp.got=true;nitroCount=Math.min(5,nitroCount+1);bonus+=50;snd('pick');popup('+1 NITRO','+50','#8fd0ff');}
       }else if(off&&sp.hw&&sp.t!=='nitro'&&Math.abs(playerX-sp.off)<sp.hw+.13&&!(sp.t==='building')){
-        speed*=.2;shake=22;snd('crash');combo=0;
-        playerX=sp.off>0?sp.off-sp.hw-.3:sp.off+sp.hw+.3;
-        for(let k=0;k<16;k++)particles.push({x:W/2+(Math.random()-.5)*200,y:H-70,vx:(Math.random()-.5)*360,vy:-Math.random()*260,l:.6,m:.6,s:3,c:'#d8b384'});
+        speed*=.25;shake=20;snd('crash');combo=0;
+        playerX=sp.off>0?sp.off-sp.hw-.25:sp.off+sp.hw+.25;
+        for(let k=0;k<14;k++)particles.push({x:W/2+(Math.random()-.5)*150,y:H-70,vx:(Math.random()-.5)*260,vy:-Math.random()*200,l:.6,m:.6,s:3,c:'#d8b384'});
         break;
       }
     }
   }
-  // zona
+
+  // mudança de zona climática
   const zi=Math.floor((position+PLAYERZ)/SEG/ZL);
   if(zi!==zoneShown){zoneShown=zi;if(zi>0)popup(ZN[zi%4],'','#ffffff');}
-  // carros
+
+  // colisão e ultrapassagem de carros
   if(state==='play'){
     const pz0=prevPos+PLAYERZ,pz1=position+PLAYERZ;
     for(const c of cars){
@@ -337,7 +521,7 @@ function step(){
       if(Math.abs(dz1)>9000&&Math.abs(dz0)>9000)continue;
       const lat=Math.abs(c.off-playerX);
       const cross=((dz0>0)!==(dz1>0))||Math.abs(dz1)<CARLEN;
-      if(cross&&lat<.28){hitCar(c,dz0>=0);}
+      if(cross&&lat<.3){hitCar(c,dz0>=0);}
       else if(!c.passed&&dz0>0&&dz1<=0){
         c.passed=true;overtakes++;
         combo=comboT>0?combo+1:1;comboT=3;
@@ -347,25 +531,26 @@ function step(){
     }
   }
   if(comboT>0){comboT-=dt;if(comboT<=0)combo=0;}
-  // efeitos
+
+  // efeitos de partículas
   bgx+=pSeg.curve*spd*dt*40;
-  bounce=(Math.random()-.5)*3*spd+(off?(Math.random()-.5)*6:0);
+  bounce=(Math.random()-.5)*2.5*spd+(off?(Math.random()-.5)*5:0);
   if(off&&speed>OFFLIM&&frame%2===0){
     const sd=Math.random()<.5?-1:1;
-    particles.push({x:W/2+sd*100,y:H-30,vx:sd*(60+Math.random()*120),vy:-40-Math.random()*120,l:.5,m:.5,s:3+Math.random()*3,c:pSeg.c.g});
+    particles.push({x:W/2+sd*80,y:H-30,vx:sd*(50+Math.random()*90),vy:-30-Math.random()*90,l:.5,m:.5,s:2.5+Math.random()*2,c:pSeg.c.g});
   }
-  if(nitroT>0&&frame%1===0)particles.push({x:W/2+(Math.random()<.5?-42:42),y:H-38,vx:(Math.random()-.5)*30,vy:60+Math.random()*80,l:.3,m:.3,s:5+Math.random()*4,c:Math.random()<.5?'#6cd0ff':'#ffffff'});
+  if(nitroT>0&&frame%1===0)particles.push({x:W/2+(Math.random()<.5?-24:24),y:H-34,vx:(Math.random()-.5)*20,vy:40+Math.random()*60,l:.28,m:.28,s:4+Math.random()*3,c:Math.random()<.5?'#6cd0ff':'#ffffff'});
   updPart(dt);
   for(const p of popups)p.t-=dt;
   popups=popups.filter(p=>p.t>0);
   engineUpdate();
 }
 function updPart(dt){
-  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=240*dt;p.l-=dt;}
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=220*dt;p.l-=dt;}
   particles=particles.filter(p=>p.l>0);
 }
 
-/* ---------- desenho: projeção ---------- */
+/* ---------- projeção 3D da pista ---------- */
 function project(p,cx,cy,cz){
   p.camera.x=(p.world.x||0)-cx;p.camera.y=p.world.y-cy;p.camera.z=p.world.z-cz;
   p.screen.scale=CAMD/p.camera.z;
@@ -389,55 +574,55 @@ function drawSegment(s){
   if(s.fog<1){ctx.globalAlpha=1-s.fog;ctx.fillStyle=c.fog;ctx.fillRect(0,y2,W,y1-y2);ctx.globalAlpha=1;}
 }
 
-/* ---------- desenho: fundo ---------- */
+/* ---------- desenho do céu e cenário de fundo ---------- */
 function drawBack(P){
-  const g=ctx.createLinearGradient(0,0,0,HZ+10);g.addColorStop(0,P.skyT);g.addColorStop(1,P.skyB);
+  const g=ctx.createLinearGradient(0,0,0,HZ+8);g.addColorStop(0,P.skyT);g.addColorStop(1,P.skyB);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(P.night>.02){
     ctx.fillStyle='#fff';
-    for(let k=0;k<80;k++){
+    for(let k=0;k<60;k++){
       ctx.globalAlpha=P.night*(.35+.65*(((k*7+(frame>>4))%5)/5));
-      ctx.fillRect(((k*97.3+bgx*.03)%W+W)%W,(k*41)%(HZ-30),k%9===0?2:1,k%9===0?2:1);
+      ctx.fillRect(((k*97.3+bgx*.03)%W+W)%W,(k*37)%(HZ-20),k%8===0?2:1,k%8===0?2:1);
     }
     ctx.globalAlpha=1;
   }
-  const sx=610+((bgx*.05)%1)*0,sy=HZ-135+P.night*20;
-  const rg=ctx.createRadialGradient(sx,sy,6,sx,sy,150);rg.addColorStop(0,P.night>.5?'rgba(190,210,255,.7)':'rgba(255,246,190,.8)');rg.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=rg;ctx.fillRect(sx-150,sy-150,300,300);
-  circ(sx,sy,P.night>.5?22:30,P.night>.5?'#e8efff':'#fff6c8');
+  const sx=W*.75,sy=HZ-110+P.night*18;
+  const rg=ctx.createRadialGradient(sx,sy,5,sx,sy,110);rg.addColorStop(0,P.night>.5?'rgba(190,210,255,.7)':'rgba(255,246,190,.8)');rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.fillRect(sx-110,sy-110,220,220);
+  circ(sx,sy,P.night>.5?18:24,P.night>.5?'#e8efff':'#fff6c8');
   // nuvens
-  ctx.fillStyle='#fff';ctx.globalAlpha=.6-.35*P.night;
-  for(let i=0;i<6;i++){
-    const x=((i*230+bgx*.15)%1500+1500)%1500-250,y=34+(i*47%70);
-    for(const[ox,oy,rx,ry]of[[0,0,40,12],[26,-8,28,13],[-26,-4,24,10],[50,2,26,9]]){ctx.beginPath();ctx.ellipse(x+ox,y+oy,rx,ry,0,0,7);ctx.fill();}
+  ctx.fillStyle='#fff';ctx.globalAlpha=.55-.3*P.night;
+  for(let i=0;i<5;i++){
+    const x=((i*190+bgx*.12)%1100+1100)%1100-150,y=28+(i*38%60);
+    for(const[ox,oy,rx,ry]of[[0,0,32,10],[20,-6,22,10],[-20,-3,18,8],[40,2,20,7]]){ctx.beginPath();ctx.ellipse(x+ox,y+oy,rx,ry,0,0,7);ctx.fill();}
   }
   ctx.globalAlpha=1;
   // montanhas e colinas
   const ridge=(off,baseY,amp,col,fr,sd,sharp)=>{
     ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,HZ+6);
-    for(let x=0;x<=W;x+=8){
+    for(let x=0;x<=W;x+=6){
       const wx=x+off;
       const h=amp*(sharp?(.6*Math.abs(Math.sin(wx*fr+sd))+.3*Math.sin(wx*fr*2.3+sd*2)+.1*Math.sin(wx*fr*5.1)):(.55+.35*Math.sin(wx*fr+sd)+.1*Math.sin(wx*fr*3.1)));
       ctx.lineTo(x,baseY-h);
     }
     ctx.lineTo(W,HZ+6);ctx.closePath();ctx.fill();
   };
-  ridge(bgx*.5,HZ+6,95,P.mtn,.0045,1,true);
-  ridge(bgx*1,HZ+6,48,P.hill,.007,3,false);
+  ridge(bgx*.5,HZ+6,75,P.mtn,.005,1,true);
+  ridge(bgx*1,HZ+6,38,P.hill,.008,3,false);
   if(P.city>.02){
     ctx.globalAlpha=P.city;
-    for(let i=-1;i<22;i++){
-      const idx=Math.floor((bgx*1.4)/42)+i,bx=idx*42-bgx*1.4,bh=30+hash(idx*3.3)*85,bw=30+hash(idx*5.1)*10;
+    for(let i=-1;i<18;i++){
+      const idx=Math.floor((bgx*1.4)/34)+i,bx=idx*34-bgx*1.4,bh=26+hash(idx*3.3)*70,bw=24+hash(idx*5.1)*8;
       ctx.fillStyle='#0b0e2e';ctx.fillRect(bx,HZ+6-bh,bw,bh);
       ctx.fillStyle=hash(idx*9.7)>.5?'#ffd86b':'#7fd8ff';
-      for(let wy=0;wy<4;wy++)for(let wx=0;wx<3;wx++)if(hash(idx*13+wy*3+wx)>.55)ctx.fillRect(bx+4+wx*9,HZ+6-bh+6+wy*14,4,5);
+      for(let wy=0;wy<3;wy++)for(let wx=0;wx<2;wx++)if(hash(idx*13+wy*3+wx)>.55)ctx.fillRect(bx+3+wx*8,HZ+6-bh+5+wy*12,3,4);
     }
     ctx.globalAlpha=1;
   }
   ctx.fillStyle=mixc(P.grassA,P.fog,.45);ctx.fillRect(0,HZ+6,W,H-HZ);
 }
 
-/* ---------- desenho: carros ---------- */
+/* ---------- desenho dos carros (vetores 3D detalhados) ---------- */
 function drawCarU(col,type,brake,flame){
   const dark=mixc(col,'#000000',.5),mid=mixc(col,'#000000',.22),lite=mixc(col,'#ffffff',.38);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,8,330,48,0,0,7);ctx.fill();
@@ -445,7 +630,7 @@ function drawCarU(col,type,brake,flame){
   ctx.fillStyle='#0c0c0f';rrect(-292,-140,80,140,24);ctx.fill();rrect(212,-140,80,140,24);ctx.fill();
   ctx.strokeStyle='#2b2b32';ctx.lineWidth=5;
   for(let k=0;k<4;k++){line2(-286,-120+k*30,-218,-120+k*30);line2(218,-120+k*30,286,-120+k*30);}
-  // caixa de carga (caminhão)
+  // carroceria caminhão ou esportivo
   if(type===2){
     const bg=ctx.createLinearGradient(-270,0,270,0);bg.addColorStop(0,'#aab1bb');bg.addColorStop(.5,'#eef1f5');bg.addColorStop(1,'#9aa2ad');
     ctx.fillStyle=bg;rrect(-272,-560,544,420,18);ctx.fill();
@@ -491,9 +676,8 @@ function drawCarU(col,type,brake,flame){
     ctx.restore();
   }
 }
-function line2(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
 
-/* ---------- desenho: cenário ---------- */
+/* ---------- elementos de cenário (props e placas) ---------- */
 let curNight=0;
 const SPR={
   tree(s){
@@ -532,47 +716,46 @@ const SPR={
     circ(250,-1780,70,'#fff4c0');
   },
   building(s){
-    const h=2600+s.v*3400,w=900;
+    const h=2400+s.v*3000,w=850;
     const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#1a1e46');g.addColorStop(1,'#0c0f2c');
     ctx.fillStyle=g;ctx.fillRect(-w/2,-h,w,h);
     ctx.fillStyle=s.v>.5?'#ff3da6':'#35e0ff';ctx.fillRect(-w/2,-h,w,30);
     for(let r=0;r<Math.floor(h/330);r++)for(let c=0;c<4;c++){
-      ctx.fillStyle=hash(r*7+c*3+s.v*50)>.45?'#ffd86b':'#1f2550';ctx.fillRect(-w/2+60+c*205,-h+110+r*330,120,170);
+      ctx.fillStyle=hash(r*7+c*3+s.v*50)>.45?'#ffd86b':'#1f2550';ctx.fillRect(-w/2+50+c*190,-h+110+r*330,110,160);
     }
   },
   billboard(s){
-    ctx.fillStyle='#3a3e4a';ctx.fillRect(-500,-900,70,900);ctx.fillRect(430,-900,70,900);
-    ctx.fillStyle='#14161c';rrect(-640,-1750,1280,880,30);ctx.fill();
-    ctx.fillStyle=s.col;rrect(-610,-1720,1220,820,22);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-610,-1720,1220,200);
-    ctx.fillStyle='#fff';ctx.font='bold 330px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText(s.txt,0,-1130,1160);
-    if(curNight>.4){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(-610,-1720,1220,820);}
+    ctx.fillStyle='#3a3e4a';ctx.fillRect(-450,-800,60,800);ctx.fillRect(390,-800,60,800);
+    ctx.fillStyle='#14161c';rrect(-520,-1550,1040,780,24);ctx.fill();
+    ctx.fillStyle=s.col;rrect(-490,-1520,980,720,18);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-490,-1520,980,180);
+    ctx.fillStyle='#fff';ctx.font='bold 270px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText(s.txt,0,-1020,940);
+    if(curNight>.4){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(-490,-1520,980,720);}
   },
   nitro(s){
-    const by=-380+Math.sin(frame*.12+s.v*9)*50;
+    const by=-300+Math.sin(frame*.12+s.v*9)*40;
     ctx.save();ctx.globalCompositeOperation='lighter';
-    const rg=ctx.createRadialGradient(0,by,20,0,by,380);rg.addColorStop(0,'rgba(120,200,255,.9)');rg.addColorStop(1,'rgba(40,120,255,0)');
-    ctx.fillStyle=rg;ctx.fillRect(-400,by-400,800,800);ctx.restore();
-    ctx.fillStyle='#1c7fe0';rrect(-150,by-230,300,460,70);ctx.fill();
-    ctx.fillStyle='#8fd0ff';rrect(-120,by-210,90,420,40);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 300px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText('N',10,by+105);
+    const rg=ctx.createRadialGradient(0,by,16,0,by,320);rg.addColorStop(0,'rgba(120,200,255,.9)');rg.addColorStop(1,'rgba(40,120,255,0)');
+    ctx.fillStyle=rg;ctx.fillRect(-350,by-350,700,700);ctx.restore();
+    ctx.fillStyle='#1c7fe0';rrect(-120,by-190,240,380,55);ctx.fill();
+    ctx.fillStyle='#8fd0ff';rrect(-95,by-170,75,340,30);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 240px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText('N',5,by+80);
   }
 };
 function drawArch(s){
-  const w=2650,h=2900;
-  ctx.fillStyle='#2c2f3a';ctx.fillRect(-w-70,-h,140,h);ctx.fillRect(w-70,-h,140,h);
+  const w=ROADW*1.28,h=1500;
+  ctx.fillStyle='#2c2f3a';ctx.fillRect(-w-50,-h,100,h);ctx.fillRect(w-50,-h,100,h);
   const ban=s.cp===1?'#1fa84a':'#e63946';
-  ctx.fillStyle='#14161c';ctx.fillRect(-w-90,-h-40,2*w+180,720);
-  ctx.fillStyle=ban;ctx.fillRect(-w-60,-h-10,2*w+120,660);
+  ctx.fillStyle='#14161c';ctx.fillRect(-w-70,-h-30,2*w+140,560);
+  ctx.fillStyle=ban;ctx.fillRect(-w-50,-h-10,2*w+100,520);
   ctx.fillStyle='#fff';
-  for(let i=0;i<24;i++){ctx.fillRect(-w-60+i*((2*w+120)/24),-h-10+((i%2)?0:330),(2*w+120)/24,330);}
-  ctx.fillStyle='#14161c';ctx.fillRect(-1500,-h+90,3000,460);
-  ctx.fillStyle='#fff';ctx.font='bold 330px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText(s.cp===1?'LARGADA':'CHECKPOINT',0,-h+440,2900);
+  for(let i=0;i<20;i++){ctx.fillRect(-w-50+i*((2*w+100)/20),-h-10+((i%2)?0:260),(2*w+100)/20,260);}
+  ctx.fillStyle='#14161c';ctx.fillRect(-w*.6,-h+70,2*w*.6,360);
+  ctx.fillStyle='#fff';ctx.font='bold 250px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.fillText(s.cp===1?'LARGADA':'CHECKPOINT',0,-h+340,2*w*.58);
 }
 function drawSprites(n,s){
   if(s.p1.camera.z<=CAMD)return;
   const fadeA=n>DRAWN*.82?clamp((DRAWN-n)/(DRAWN*.18),0,1):1;
-  // cenário
   const k=s.p1.screen.scale*W/2;
   if(k*600>.8){
     if(s.cp)drawAt(s.p1.screen.x,s.p1.screen.y,k,s.clip,fadeA,()=>drawArch(s));
@@ -582,7 +765,6 @@ function drawSprites(n,s){
       drawAt(sx,s.p1.screen.y,k,s.clip,fadeA,()=>SPR[sp.t](sp));
     }
   }
-  // carros
   for(const c of s.cars){
     const pc=(c.z%SEG)/SEG,sc=lerp(s.p1.screen.scale,s.p2.screen.scale,pc),kk=sc*W/2;
     const sx=lerp(s.p1.screen.x,s.p2.screen.x,pc)+kk*c.off*ROADW,sy=lerp(s.p1.screen.y,s.p2.screen.y,pc);
@@ -598,50 +780,54 @@ function drawAt(x,y,k,clip,alpha,fn){
   ctx.restore();
 }
 
-/* ---------- desenho: HUD ---------- */
+/* ---------- HUD arcade no display do minigame ---------- */
 function txt(s,x,y,col,al,sz,stroke,font){
-  ctx.font=(font||'bold')+' '+(sz||18)+'px '+(font?'Arial Black, Impact, sans-serif':'Courier New');
-  ctx.textAlign=al||'left';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,(sz||18)/5);ctx.strokeStyle=stroke||'rgba(0,0,0,.65)';
+  ctx.font=(font||'bold')+' '+(sz||16)+'px '+(font?'Arial Black, Impact, sans-serif':'Courier New, monospace');
+  ctx.textAlign=al||'left';ctx.lineJoin='round';ctx.lineWidth=Math.max(2.5,(sz||16)/5);ctx.strokeStyle=stroke||'rgba(0,0,0,.7)';
   ctx.strokeText(s,x,y);ctx.fillStyle=col||'#fff';ctx.fillText(s,x,y);
 }
 function drawHUD(){
-  txt('PONTOS '+String(total()).padStart(5,'0'),14,28,'#fff','left',20);
-  txt('REC '+String(Math.max(best,total())).padStart(5,'0'),14,50,'#fde68a','left',14);
+  txt('PONTOS '+String(total()).padStart(5,'0'),10,24,'#fff','left',16);
+  txt('REC '+String(Math.max(best,total())).padStart(5,'0'),10,42,'#fde68a','left',12);
   const lowT=timeLeft<10&&state==='play'&&cd<=0;
-  txt('TEMPO',W/2,24,lowT&&((frame>>3)&1)?'#ff5a5a':'#fff','center',14);
-  txt(timeLeft.toFixed(1),W/2,52,lowT?'#ff5a5a':'#ffe14a','center',34,'rgba(0,0,0,.7)','italic bold');
-  // velocímetro
+  txt('TEMPO',W/2,20,lowT&&((frame>>3)&1)?'#ff5a5a':'#fff','center',12);
+  txt(timeLeft.toFixed(1),W/2,48,lowT?'#ff5a5a':'#ffe14a','center',28,'rgba(0,0,0,.7)','italic bold');
+
+  // velocímetro arcade digital
   const kmh=Math.round(speed/MAXS*240);
-  txt(String(kmh),W-92,H-44,nitroT>0?'#8fd8ff':'#fff','right',54,'rgba(0,0,0,.7)','italic bold');
-  txt('km/h',W-86,H-44,'#ddd','left',16);
-  const bw=150,bx=W-14-bw,by=H-30;
-  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(bx,by,bw,10);
-  ctx.fillStyle=nitroT>0?'#6cd0ff':(speed/MAXS>.95?'#ffd23a':'#7dff7a');ctx.fillRect(bx,by,bw*clamp(speed/(MAXS*1.5),0,1),10);
-  // nitro
-  txt('NITRO',14,H-38,'#8fd0ff','left',14);
+  txt(String(kmh),W-72,H-34,nitroT>0?'#8fd8ff':'#fff','right',38,'rgba(0,0,0,.7)','italic bold');
+  txt('km/h',W-66,H-34,'#ddd','left',12);
+  const bw=110,bx=W-10-bw,by=H-22;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(bx,by,bw,8);
+  ctx.fillStyle=nitroT>0?'#6cd0ff':(speed/MAXS>.95?'#ffd23a':'#7dff7a');
+  ctx.fillRect(bx,by,bw*clamp(speed/(MAXS*1.48),0,1),8);
+
+  // indicador de cápsulas de nitro
+  txt('NITRO',10,H-34,'#8fd0ff','left',12);
   for(let i=0;i<5;i++){
-    ctx.fillStyle=i<nitroCount?'#3aa0ff':'rgba(255,255,255,.18)';rrect(14+i*26,H-30,20,16,4);ctx.fill();
-    if(i<nitroCount){ctx.fillStyle='#bfe6ff';ctx.fillRect(18+i*26,H-27,6,10);}
+    ctx.fillStyle=i<nitroCount?'#38bdf8':'rgba(255,255,255,.18)';rrect(10+i*18,H-24,14,12,3);ctx.fill();
+    if(i<nitroCount){ctx.fillStyle='#e0f2fe';ctx.fillRect(13+i*18,H-22,4,8);}
   }
-  txt('ULTRAP. '+overtakes,14,H-52,'#fff','left',13);
-  // avisos
-  let y=100;
+  txt('ULTRAP. '+overtakes,10,H-46,'#fff','left',11);
+
+  // mensagens de corrida e avisos
+  let y=85;
   for(const p of popups){
     ctx.globalAlpha=clamp(p.t*2,0,1);
-    txt(p.txt,W/2,y,p.col,'center',26,'#000','italic bold');
-    if(p.sub)txt(p.sub,W/2,y+24,'#fff','center',16);
-    ctx.globalAlpha=1;y+=p.sub?58:44;
+    txt(p.txt,W/2,y,p.col,'center',20,'#000','italic bold');
+    if(p.sub)txt(p.sub,W/2,y+18,'#fff','center',13);
+    ctx.globalAlpha=1;y+=p.sub?46:34;
   }
   if(cd>0){
     const n=Math.ceil(cd);
-    for(let i=0;i<3;i++){circ(W/2-60+i*60,150,20,n<=3-i?(i===2?'#25d34a':'#ff2a2a'):'#2a0f0f');}
-    txt(n<=3?String(n):'',W/2,235,'#fff','center',90,'#000','italic bold');
+    for(let i=0;i<3;i++){circ(W/2-40+i*40,120,15,n<=3-i?(i===2?'#25d34a':'#ff2a2a'):'#2a0f0f');}
+    txt(n<=3?String(n):'',W/2,185,'#fff','center',64,'#000','italic bold');
   }
-  if(timeUp&&state==='play')txt('TEMPO ESGOTADO!',W/2,220,'#ff6b5a','center',44,'#000','italic bold');
+  if(timeUp&&state==='play')txt('TEMPO ESGOTADO!',W/2,190,'#ff6b5a','center',32,'#000','italic bold');
 }
 function drawPlayer(){
-  const bx=W/2+steerV*5,by=H-14+bounce;
-  ctx.save();ctx.translate(bx,by);ctx.rotate(steerV*.04);ctx.scale(.37,.37);
+  const bx=W/2+steerV*3.8,by=H-14+bounce;
+  ctx.save();ctx.translate(bx,by);ctx.rotate(steerV*.035);ctx.scale(.21,.21);
   drawCarU('#e8202a',0,inputs().brk&&speed>MAXS*.05,nitroT>0);
   ctx.restore();
 }
@@ -669,98 +855,187 @@ function render(){
     maxy=s.p1.screen.y;
   }
   for(let n=DRAWN-1;n>0;n--){const s=getSeg(bi+n);drawSprites(n,s);}
-  // linhas de velocidade
+  // linhas dinâmicas de velocidade
   const sp=speed/MAXS;
   if(sp>.85||nitroT>0){
     ctx.strokeStyle='rgba(255,255,255,'+(nitroT>0?.22:.1)+')';ctx.lineWidth=2;
-    for(let i=0;i<(nitroT>0?22:8);i++){
-      const a=hash(i*3.7+Math.floor(frame/2)*.31)*PI*2,r1=140+hash(i+frame*.1)*120,r2=r1+90+hash(i*9)*120;
-      line2(W/2+Math.cos(a)*r1*1.6,HZ+60+Math.sin(a)*r1*.7,W/2+Math.cos(a)*r2*1.6,HZ+60+Math.sin(a)*r2*.7);
+    for(let i=0;i<(nitroT>0?18:7);i++){
+      const a=hash(i*3.7+Math.floor(frame/2)*.31)*PI*2,r1=100+hash(i+frame*.1)*90,r2=r1+70+hash(i*9)*80;
+      line2(W/2+Math.cos(a)*r1*1.4,HZ+50+Math.sin(a)*r1*.7,W/2+Math.cos(a)*r2*1.4,HZ+50+Math.sin(a)*r2*.7);
     }
   }
   if(state!=='menu')drawPlayer();
   for(const p of particles){const k=p.l/p.m;ctx.globalAlpha=k*.8;circ(p.x,p.y,p.s*(1.5-k*.5),p.c);}
   ctx.globalAlpha=1;
   ctx.restore();
-  // vinheta
+
+  // vinheta arcade
   if(!render.vig){render.vig=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.98);render.vig.addColorStop(0,'rgba(0,0,0,0)');render.vig.addColorStop(1,'rgba(0,0,0,.42)');}
   ctx.fillStyle=render.vig;ctx.fillRect(0,0,W,H);
   if(nitroT>0){ctx.fillStyle='rgba(80,170,255,'+(.08+.04*Math.sin(frame*.6))+')';ctx.fillRect(0,0,W,H);}
 
   if(state==='menu'){
-    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.translate(W/2,118);ctx.rotate(-.03);
-    ctx.font='italic bold 76px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
-    ctx.lineWidth=12;ctx.strokeStyle='#0a1a4a';ctx.strokeText('TURBO RACER',3,5);
-    const tg=ctx.createLinearGradient(0,-60,0,18);tg.addColorStop(0,'#bfe6ff');tg.addColorStop(.5,'#3aa0ff');tg.addColorStop(1,'#1255d6');
+    ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(W/2,105);ctx.rotate(-.02);
+    ctx.font='italic 900 52px Arial Black, Impact, sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.lineWidth=9;ctx.strokeStyle='#0a1a4a';ctx.strokeText('TURBO RACER',2,4);
+    const tg=ctx.createLinearGradient(0,-45,0,14);tg.addColorStop(0,'#bfe6ff');tg.addColorStop(.5,'#3aa0ff');tg.addColorStop(1,'#1255d6');
     ctx.fillStyle=tg;ctx.fillText('TURBO RACER',0,0);
     ctx.restore();
-    txt('CORRIDA INFINITA',W/2,156,'#fff','center',18);
+    txt('CORRIDA INFINITA · CELULAR',W/2,136,'#fff','center',13);
+
     const pulse=1+Math.sin(frame*.08)*.04;
-    ctx.save();ctx.translate(W/2,210);ctx.scale(pulse,pulse);
-    ctx.fillStyle='#e8202a';ctx.strokeStyle='#fff';ctx.lineWidth=3;rrect(-110,-24,220,48,14);ctx.fill();ctx.stroke();
-    txt('JOGAR',0,9,'#fff','center',28,'#5a0a10');
+    ctx.save();ctx.translate(W/2,190);ctx.scale(pulse,pulse);
+    ctx.fillStyle='#e8202a';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;rrect(-90,-20,180,40,12);ctx.fill();ctx.stroke();
+    txt('JOGAR',0,7,'#fff','center',22,'#5a0a10');
     ctx.restore();
-    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(120,246,560,126);
-    txt('\u2190 \u2192 dire\u00e7\u00e3o    \u2191 acelera    \u2193 freia    ESPA\u00c7O nitro',W/2,268,'#fff','center',14);
-    txt('OBJETIVO: fa\u00e7a o m\u00e1ximo de pontos antes do tempo acabar.',W/2,291,'#ffe14a','center',14);
-    txt('Ultrapasse carros (+100), pegue NITRO e passe os CHECKPOINTS',W/2,311,'#ffe08a','center',14);
-    txt('para ganhar tempo. Evite batidas e sair da pista!',W/2,331,'#ffe08a','center',14);
-    txt('Celular: segure ACELERA; use FREIO e NITRO',W/2,355,'#ddd','center',13);
-    txt('RECORDE: '+best,W/2,400,'#fde68a','center',18);
+
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(16,230,W-32,156);
+    txt('COMANDOS DO MINI GAME',W/2,252,'#ffe14a','center',13);
+    txt('◀ ▶ : esterçar direção',W/2,274,'#fff','center',12);
+    txt('ACELERA : acelerador principal',W/2,294,'#fff','center',12);
+    txt('NITRO : injeção de turbo boost',W/2,314,'#8fd8ff','center',12);
+    txt('FREIO : reduz a velocidade',W/2,334,'#fca5a5','center',12);
+    txt('Evite batidas e passe nos checkpoints!',W/2,360,'#e2e8f0','center',11);
+    txt('RECORDE: '+best,W/2,416,'#fde68a','center',16);
     return;
   }
   drawHUD();
   if(paused){
-    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);
-    txt('PAUSADO',W/2,225,'#fff','center',44);
-    txt('P ou toque para continuar',W/2,258,'#ddd','center',16);
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
+    txt('PAUSADO',W/2,220,'#fff','center',36);
+    txt('Toque em PAUSA para continuar',W/2,250,'#ddd','center',14);
   }
   if(state==='over'){
-    ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,W,H);
-    txt('FIM DE JOGO',W/2,130,'#ffe14a','center',54,'#000','italic bold');
-    txt('Pontos: '+total(),W/2,184,'#fff','center',26);
-    txt(meters()+' m  |  '+overtakes+' ultrapassagens  |  '+cpCount+' checkpoints',W/2,214,'#cfd8e8','center',15);
-    txt(newRec?'NOVO RECORDE!':'Recorde: '+best,W/2,256,'#fde68a','center',24);
-    if(overAge>45){txt('ENTER ou toque: jogar de novo',W/2,320,'#fff','center',18);txt('ESC: menu',W/2,346,'#ccc','center',14);}
+    ctx.fillStyle='rgba(0,0,0,.68)';ctx.fillRect(0,0,W,H);
+    txt('FIM DE JOGO',W/2,120,'#ffe14a','center',44,'#000','italic bold');
+    txt('Pontos: '+total(),W/2,168,'#fff','center',22);
+    txt(meters()+' m  |  '+overtakes+' ultrapassagens',W/2,198,'#cfd8e8','center',13);
+    txt(cpCount+' checkpoints',W/2,218,'#7dff7a','center',13);
+    txt(newRec?'NOVO RECORDE!':'Recorde: '+best,W/2,254,'#fde68a','center',20);
+    if(overAge>30){txt('Toque em RESET para jogar de novo',W/2,310,'#fff','center',14);}
   }
 }
 
-/* ---------- entrada ---------- */
+/* ---------- controles na carcaça do mini game ---------- */
+const bindings={
+  power:['power',()=>toMenu()],
+  pause:['pause',()=>{if(state==='play')paused=!paused;}],
+  sound:['sound',()=>expMute()],
+  reset:['reset',()=>startGame()],
+  left:['l',1],
+  right:['r',1],
+  brake:['b',1],
+  gas:['g',1],
+  nitro:['n',()=>tryNitro()]
+};
+function expMute(){muted=!muted;if(!muted)audio();}
+
+document.querySelectorAll('.b').forEach(btn=>{
+  const a=btn.getAttribute('data-a');
+  const info=bindings[a];
+  if(!info)return;
+  const press=e=>{
+    e.preventDefault();audio();btn.classList.add('p');
+    if(state==='menu'){startGame();return;}
+    if(state==='over'&&overAge>30&&(a==='reset'||a==='gas')){startGame();return;}
+    if(typeof info[1]==='function')info[1]();
+    else touch[info[0]]=1;
+  };
+  const release=e=>{
+    e.preventDefault();btn.classList.remove('p');
+    if(typeof info[1]!=='function')touch[info[0]]=0;
+  };
+  btn.addEventListener('pointerdown',press);
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,release));
+});
+
+/* Suporte a toque direto na tela do LCD */
 cv.addEventListener('pointerdown',e=>{
-  audio();window.focus();cv.focus();
+  audio();
   if(state==='menu')startGame();
-  else if(state==='over'){if(overAge>45)startGame();}
+  else if(state==='over'&&overAge>30)startGame();
   else if(paused)paused=false;
 });
+
+/* Teclado de apoio para testes em PC */
 addEventListener('keydown',e=>{
   audio();
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
-    keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;
   if(e.repeat)return;
-  if(e.code==='KeyM')muted=!muted;
-  if(e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyN'){
-    if(state==='play')tryNitro();
-    else if(state==='menu'&&e.code==='Space')startGame();
-    else if(state==='over'&&overAge>45&&e.code==='Space')startGame();
-  }
-  if(state==='menu'){if(e.code==='Enter')startGame();}
-  else if(state==='over'){if(overAge>45&&e.code==='Enter')startGame();if(e.code==='Escape')toMenu();}
-  else if(e.code==='KeyP'||e.code==='Escape')paused=!paused;
+  if(e.code==='KeyM')expMute();
+  if(e.code==='KeyP'){if(state==='play')paused=!paused;}
+  if(e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyN')tryNitro();
+  if(e.code==='Enter'||e.code==='Space'){if(state==='menu'||(state==='over'&&overAge>30))startGame();}
+  if(e.code==='Escape'){if(state==='play')toMenu();}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in touch)touch[k]=0;if(state==='play')paused=true;});
-if(isTouch)document.getElementById('touch').style.display='flex';
-function bindBtn(id,k,fn){
-  const el=document.getElementById(id);
-  const on=e=>{e.preventDefault();audio();if(k)touch[k]=1;if(fn)fn();el.classList.add('on');};
-  const off=e=>{e.preventDefault();if(k)touch[k]=0;el.classList.remove('on');};
-  el.addEventListener('pointerdown',on);
-  ['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,off));
-}
-bindBtn('bl','l');bindBtn('br','r');bindBtn('bk','b');bindBtn('bn',null,tryNitro);bindBtn('bg','g');
 
-/* ---------- laço principal ---------- */
+/* ---------- tela cheia e aviso iOS ---------- */
+const B=document.body,bBtn=document.getElementById('fs'),d=document.documentElement;
+const fsIco=document.getElementById('fs-ico'),fsLbl=document.getElementById('fs-lbl');
+const nativeFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const canNativeFs=!!(d.requestFullscreen||d.webkitRequestFullscreen)&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone=window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
+const iosTip=document.getElementById('ios-tip');
+const iosClose=document.getElementById('ios-tip-close');
+let tipTimer=null;
+
+function syncFsUI(){
+  const active=Boolean(nativeFs()||B.classList.contains('cheia'));
+  if(fsLbl)fsLbl.textContent=active?'Sair':'Tela Cheia';
+  if(fsIco)fsIco.innerHTML=active
+    ?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+    :'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+}
+
+function showIosTip(){
+  if(!iosTip)return;
+  iosTip.style.display='block';
+  clearTimeout(tipTimer);
+  tipTimer=setTimeout(()=>{if(iosTip)iosTip.style.display='none';},5500);
+}
+if(iosClose)iosClose.addEventListener('click',()=>{if(iosTip)iosTip.style.display='none';clearTimeout(tipTimer);});
+
+async function toggleFs(){
+  const nativeEl=nativeFs();
+  if(nativeEl){
+    const ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex){try{await ex.call(document);}catch(_){}}
+    B.classList.remove('cheia');
+    if(iosTip)iosTip.style.display='none';
+    syncFsUI();
+    return;
+  }
+
+  if(canNativeFs&&!isIOS){
+    try{
+      await (d.requestFullscreen||d.webkitRequestFullscreen).call(d);
+      B.classList.add('cheia');
+      syncFsUI();
+      return;
+    }catch(_){/* fallback se bloqueado em iframe */}
+  }
+
+  const entering=!B.classList.contains('cheia');
+  B.classList.toggle('cheia',entering);
+  try{window.scrollTo(0,1);}catch(_){}
+  if(entering&&isIOS&&!isStandalone)showIosTip();
+  else if(iosTip)iosTip.style.display='none';
+  syncFsUI();
+}
+
+bBtn.addEventListener('click',e=>{e.preventDefault();bBtn.blur();toggleFs();});
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>{
+  document.addEventListener(ev,()=>{
+    if(!nativeFs())B.classList.remove('cheia');
+    syncFsUI();
+  });
+});
+
+/* ---------- inicialização e laço de execução ---------- */
 newWorld();speed=MAXS*.55;
 let last=0,acc=0;
 function loop(t){
@@ -770,41 +1045,6 @@ function loop(t){
   render();
 }
 requestAnimationFrame(loop);
-})();
-</script>
-
-<script>
-(()=>{
-const w=document.getElementById('wrap'),B=document.body,b=document.getElementById('fs'),d=document.documentElement;
-const nativa=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const podeNativa=!!(d.requestFullscreen||d.webkitRequestFullscreen)&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-function fit(){
-  if(!B.classList.contains('cheia')){['position','top','left','width','height'].forEach(k=>w.style[k]='');B.classList.remove('gira');return;}
-  const W=innerWidth,H=innerHeight,rot=H>W;
-  B.classList.toggle('gira',rot);scrollTo(0,0);
-  w.style.top='0';w.style.left=rot?W+'px':'0';
-  w.style.width=(rot?H:W)+'px';w.style.height=(rot?W:H)+'px';
-}
-const depois=()=>{fit();[100,350,800].forEach(t=>setTimeout(fit,t));};
-addEventListener('resize',depois);addEventListener('orientationchange',depois);
-if(window.visualViewport)visualViewport.addEventListener('resize',depois);
-function sair(){B.classList.remove('cheia');fit();}
-b.addEventListener('click',e=>{
-  e.preventDefault();b.blur();
-  if(window.top!==window){window.open('https://andrelscorreia.github.io/turbo-racer/','_blank');return;}   // dentro do Google Sites: abre em outra aba
-  if(nativa()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
-  if(B.classList.contains('cheia')){sair();return;}
-  if(podeNativa){
-    try{
-      const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);
-      const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}};
-      if(p&&p.then){p.then(lock).catch(()=>{B.classList.add('cheia');depois();});}else lock();
-      return;
-    }catch(_){}
-  }
-  B.classList.add('cheia');depois();   // iPhone: ocupa a janela inteira, sem avisos
-});
-['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,depois));
 })();
 </script>
 </body>
